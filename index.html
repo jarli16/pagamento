@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cametá Express — Pagamento</title>
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --verde: #00c165;
+      --verde-escuro: #009e52;
+      --azul: #0a1628;
+      --azul-medio: #112240;
+      --branco: #f4f9f4;
+      --cinza: #8a9bb0;
+      --erro: #ff4d6d;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--azul);
+      color: var(--branco);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Background animado */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0,193,101,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(0,193,101,0.08) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      width: 100%;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--verde);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span {
+      color: var(--verde);
+    }
+
+    main {
+      width: 100%;
+      max-width: 960px;
+      padding: 40px 24px 80px;
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; padding: 24px 16px 60px; }
+    }
+
+    /* Painel esquerdo — resumo */
+    .resumo {
+      background: var(--azul-medio);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .resumo-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--verde);
+    }
+
+    .rota {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rota-linha {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+
+    .rota-seta {
+      color: var(--verde);
+      font-size: 20px;
+      margin: 2px 0;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .info-label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--cinza);
+    }
+
+    .info-valor {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .assentos-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .assento-tag {
+      background: rgba(0,193,101,0.15);
+      border: 1px solid rgba(0,193,101,0.3);
+      color: var(--verde);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .divisor {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-label {
+      font-size: 13px;
+      color: var(--cinza);
+    }
+
+    .total-valor {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--verde);
+    }
+
+    .seguro-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--cinza);
+      background: rgba(255,255,255,0.04);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* Painel direito — pagamento */
+    .pagamento {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .pagamento-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .pagamento-sub {
+      font-size: 14px;
+      color: var(--cinza);
+      margin-top: -12px;
+    }
+
+    #cardPaymentBrick_container {
+      background: var(--azul-medio);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 24px;
+      min-height: 300px;
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 60px 0;
+      color: var(--cinza);
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(0,193,101,0.2);
+      border-top-color: var(--verde);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Status messages */
+    .status-box {
+      display: none;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-box.sucesso {
+      background: rgba(0,193,101,0.1);
+      border: 1px solid rgba(0,193,101,0.3);
+    }
+
+    .status-box.erro {
+      background: rgba(255,77,109,0.1);
+      border: 1px solid rgba(255,77,109,0.3);
+    }
+
+    .status-icon {
+      font-size: 40px;
+    }
+
+    .status-titulo {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .status-desc {
+      font-size: 14px;
+      color: var(--cinza);
+      line-height: 1.6;
+    }
+
+    /* Erro de parâmetros */
+    .erro-params {
+      display: none;
+      background: rgba(255,77,109,0.1);
+      border: 1px solid rgba(255,77,109,0.3);
+      border-radius: 16px;
+      padding: 32px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">🚌</div>
+  <div class="logo-text">Cametá<span>Express</span></div>
+</header>
+
+<main>
+  <!-- Resumo da viagem -->
+  <div class="resumo fade-in" id="resumoPanel">
+    <div class="resumo-titulo">Resumo da Reserva</div>
+
+    <div class="rota">
+      <div class="rota-linha" id="origemTexto">—</div>
+      <div class="rota-seta">↓</div>
+      <div class="rota-linha" id="destinoTexto">—</div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-item">
+        <span class="info-label">Data</span>
+        <span class="info-valor" id="dataTexto">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Horário</span>
+        <span class="info-valor" id="horarioTexto">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Passageiro</span>
+        <span class="info-valor" id="passengerTexto">—</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Assentos</span>
+        <div class="assentos-lista" id="assentosLista"></div>
+      </div>
+    </div>
+
+    <div class="divisor"></div>
+
+    <div class="total-row">
+      <span class="total-label">Total a pagar</span>
+      <span class="total-valor" id="totalTexto">R$ —</span>
+    </div>
+
+    <div class="seguro-badges">
+      <div class="badge">🔒 Pagamento seguro</div>
+      <div class="badge">✅ Confirmação imediata</div>
+      <div class="badge">🎟️ Reserva garantida</div>
+    </div>
+  </div>
+
+  <!-- Área de pagamento -->
+  <div class="pagamento">
+    <div>
+      <div class="pagamento-titulo">Pague com cartão</div>
+      <div class="pagamento-sub">Qualquer bandeira • Sem precisar de conta</div>
+    </div>
+
+    <div id="cardPaymentBrick_container">
+      <div class="loading" id="loadingBrick">
+        <div class="spinner"></div>
+        <span>Carregando formulário...</span>
+      </div>
+    </div>
+
+    <div class="status-box sucesso" id="boxSucesso">
+      <div class="status-icon">🎉</div>
+      <div class="status-titulo">Pagamento Confirmado!</div>
+      <div class="status-desc">Sua reserva foi confirmada com sucesso.<br>Você receberá uma mensagem no WhatsApp em instantes.</div>
+    </div>
+
+    <div class="status-box erro" id="boxErro">
+      <div class="status-icon">❌</div>
+      <div class="status-titulo">Pagamento Recusado</div>
+      <div class="status-desc" id="erroDesc">Verifique os dados do cartão e tente novamente.</div>
+    </div>
+
+    <div class="erro-params" id="erroParams">
+      <div class="status-icon">⚠️</div>
+      <div class="status-titulo">Link inválido</div>
+      <div class="status-desc">Este link de pagamento é inválido ou expirou.<br>Solicite um novo link no WhatsApp.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // =============================================
+  // CONFIGURAÇÃO — ajuste apenas estas variáveis
+  // =============================================
+  const PUBLIC_KEY = 'APP_USR-047dfce4-bef9-49a4-b51f-d0f0965a7315'; // Troque pela sua Public Key do MP
+  const WEBHOOK_URL = 'https://betagorilla-n8n.cloudfy.live/webhook/mp-confirmacao';
+  // =============================================
+
+  // Lê parâmetros da URL
+  const params = new URLSearchParams(window.location.search);
+  const preferenceId = params.get('preference_id');
+  const origem      = params.get('origem')      || '';
+  const destino     = params.get('destino')     || '';
+  const data        = params.get('data')        || '';
+  const horario     = params.get('horario')     || '';
+  const assentos    = params.get('assentos')    || '';
+  const nome        = params.get('nome')        || '';
+  const valor       = parseFloat(params.get('valor') || '0');
+  const telefone    = params.get('telefone')    || '';
+
+  // Preenche o resumo
+  document.getElementById('origemTexto').textContent   = origem   || '—';
+  document.getElementById('destinoTexto').textContent  = destino  || '—';
+  document.getElementById('passengerTexto').textContent = nome    || '—';
+  document.getElementById('horarioTexto').textContent  = horario  || '—';
+  document.getElementById('totalTexto').textContent    = valor ? `R$ ${valor.toFixed(2).replace('.', ',')}` : '—';
+
+  // Formata data
+  if (data) {
+    const [y, m, d] = data.split('-');
+    document.getElementById('dataTexto').textContent = `${d}/${m}/${y}`;
+  }
+
+  // Lista de assentos
+  const assentosLista = document.getElementById('assentosLista');
+  if (assentos) {
+    assentos.split(',').forEach(a => {
+      const tag = document.createElement('span');
+      tag.className = 'assento-tag';
+      tag.textContent = `${a.trim()}`;
+      assentosLista.appendChild(tag);
+    });
+  }
+
+  // Verifica se tem preference_id
+  if (!preferenceId) {
+    document.getElementById('erroParams').style.display = 'flex';
+    document.getElementById('cardPaymentBrick_container').style.display = 'none';
+    document.querySelector('.pagamento-titulo').style.display = 'none';
+    document.querySelector('.pagamento-sub').style.display = 'none';
+  } else {
+    // Inicializa MP Bricks
+    const mp = new MercadoPago(PUBLIC_KEY, { locale: 'pt-BR' });
+    const bricksBuilder = mp.bricks();
+
+    const renderCardPaymentBrick = async () => {
+      await bricksBuilder.create('cardPayment', 'cardPaymentBrick_container', {
+        initialization: {
+          amount: valor || 0.01,
+          preferenceId: preferenceId,
+        },
+        customization: {
+          paymentMethods: {
+            minInstallments: 1,
+            maxInstallments: 2,
+          },
+          visual: {
+            style: {
+              theme: 'dark',
+              customVariables: {
+                baseColor: '#00c165',
+                baseColorFirstVariant: '#009e52',
+                baseColorSecondVariant: '#007a3e',
+                errorColor: '#ff4d6d',
+                outlinePrimaryColor: '#00c165',
+                outlineSecondaryColor: '#8a9bb0',
+                buttonTextColor: '#ffffff',
+                fontSizeExtraSmall: '11px',
+                fontSizeSmall: '13px',
+                fontSizeMedium: '15px',
+                fontSizeLarge: '18px',
+                fontSizeExtraLarge: '22px',
+                fontWeightNormal: '400',
+                fontWeightSemiBold: '600',
+                formBackgroundColor: '#112240',
+                inputBackgroundColor: '#0a1628',
+                inputFocusedBorderColor: '#00c165',
+                inputBorderColor: 'rgba(255,255,255,0.1)',
+                inputPlaceholderColor: '#8a9bb0',
+                inputTextColor: '#f4f9f4',
+                labelTextColor: '#8a9bb0',
+                borderRadiusFull: '10px',
+                borderRadiusMedium: '8px',
+                borderRadiusSmall: '6px',
+              }
+            }
+          }
+        },
+        callbacks: {
+          onReady: () => {
+            document.getElementById('loadingBrick').style.display = 'none';
+          },
+          onSubmit: async (cardFormData) => {
+            try {
+              const response = await fetch(WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  ...cardFormData,
+                  preference_id: preferenceId,
+                  telefone: telefone,
+                  origem, destino, data, horario,
+                  assentos: assentos.split(',').map(Number),
+                  valor,
+                  tipo: 'cartao_brick'
+                })
+              });
+
+              if (response.ok) {
+                document.getElementById('cardPaymentBrick_container').style.display = 'none';
+                const box = document.getElementById('boxSucesso');
+                box.style.display = 'flex';
+                box.classList.add('fade-in');
+              } else {
+                throw new Error('Pagamento não processado');
+              }
+            } catch (err) {
+              const box = document.getElementById('boxErro');
+              document.getElementById('erroDesc').textContent = err.message || 'Verifique os dados e tente novamente.';
+              box.style.display = 'flex';
+              box.classList.add('fade-in');
+            }
+          },
+          onError: (error) => {
+            console.error('Brick error:', error);
+            document.getElementById('loadingBrick').style.display = 'none';
+          },
+        },
+      });
+    };
+
+    renderCardPaymentBrick();
+  }
+</script>
+</body>
+</html>
