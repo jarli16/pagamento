@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+=<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -468,7 +468,6 @@
       await bricksBuilder.create('cardPayment', 'cardPaymentBrick_container', {
         initialization: {
           amount: valor || 0.01,
-          preferenceId: preferenceId,
         },
         customization: {
           paymentMethods: {
@@ -545,6 +544,9 @@
           onError: (error) => {
             console.error('Brick error:', error);
             document.getElementById('loadingBrick').style.display = 'none';
+            const box = document.getElementById('boxErro');
+            document.getElementById('erroDesc').textContent = 'Erro ao carregar formulário. Tente novamente.';
+            box.style.display = 'flex';
           },
         },
       });
@@ -555,3 +557,4 @@
 </script>
 </body>
 </html>
+
